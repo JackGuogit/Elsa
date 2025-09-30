@@ -7,6 +7,13 @@ namespace Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Workfl
 
 public class FlowchartWorkflow : WorkflowBase
 {
+
+    private Flowchart _flowchart;
+    public Flowchart Flowchart
+    {
+        get => _flowchart;
+        set => _flowchart = value;
+    }
     protected override void Build(IWorkflowBuilder builder)
     {
         var customActivity = new CustomActivity();
@@ -27,5 +34,6 @@ public class FlowchartWorkflow : WorkflowBase
                 new Connection(new Endpoint(customActivity, "Fake"), new Endpoint(writeLine2)),
             }
         };
+        //builder.Root = Flowchart;
     }
 }

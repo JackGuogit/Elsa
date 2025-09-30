@@ -3,6 +3,7 @@ using Elsa.Testing.Shared;
 using Elsa.Workflows.Activities;
 using Elsa.Workflows.Activities.Flowchart.Activities;
 using Elsa.Workflows.Activities.Flowchart.Models;
+using Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Activities;
 using Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Workflows;
 using Elsa.Workflows.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,10 +31,51 @@ public class FlowchartNextActivityTests
     public async Task Test1()
     {
         await _services.PopulateRegistriesAsync();
-        await _workflowRunner.RunAsync<FlowchartWorkflow>();
+        //await _workflowRunner.RunAsync<FlowchartWorkflow>();
+        await _workflowRunner.RunAsync(new FlowchartWorkflow());
         var lines = _capturingTextWriter.Lines.ToList();
         Assert.Equal(new[] { "Line 1" }, lines);
     }
+
+
+    [Fact]
+    public async Task Test2()
+   {
+        await _services.PopulateRegistriesAsync();
+        //await _workflowRunner.RunAsync<FlowchartWorkflow>();
+
+        var customActivity = new CustomActivity();
+        var writeLine1 = new WriteLine("Line 1");
+        var writeLine2 = new WriteLine("Line 2");
+        var start = new WriteLine("Start");
+        var fce = new WriteLine("This is a flowchart example.");
+        var end = new WriteLine("End");
+
+        var activities = new List<IActivity>
+            {
+                start,
+                customActivity,
+                writeLine1,
+                fce,
+                writeLine2,
+                customActivity,
+                end
+            };
+
+
+        var flowchartWorkflow = new FlowchartWorkflow();
+
+        flowchartWorkflow.Flowchart = new Flowchart()
+        {
+            Activities=activities,
+        };
+
+
+        await _workflowRunner.RunAsync(flowchartWorkflow);
+        var lines = _capturingTextWriter.Lines.ToList();
+        Assert.Equal(new[] { "Start" }, lines);
+    }
+
 
     [Fact(DisplayName = "Flowchart with backward connections and a dangling activity")]
     public async Task BackwardConnectionTest()

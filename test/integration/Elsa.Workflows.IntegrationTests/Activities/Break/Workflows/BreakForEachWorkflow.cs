@@ -25,7 +25,8 @@ class BreakForEachWorkflow : WorkflowBase
                         {
                             new If(context => currentItem.Get(context) == "Rust")
                             {
-                                Then = new Break()
+                                Then = new Break(),
+                                Else=new WriteLine(currentItem)
                             },
                             new WriteLine(currentItem)
                         }
@@ -34,5 +35,31 @@ class BreakForEachWorkflow : WorkflowBase
                 new WriteLine("End"),
             }
         };
+        var sq= new Sequence
+        {
+            Activities =
+            {
+                new WriteLine("Start"),
+                new ForEach<string>
+                {
+                    Items = new(items),
+                    CurrentValue = new (currentItem),
+                    Body = new Sequence
+                    {
+                        Activities =
+                        {
+                            new If(context => currentItem.Get(context) == "Rust")
+                            {
+                                Then = new Break(),
+                                Else=new WriteLine(currentItem)
+                            },
+                            new WriteLine(currentItem)
+                        }
+                    }
+                },
+                new WriteLine("End"),
+            }
+        };
+        
     }
 }

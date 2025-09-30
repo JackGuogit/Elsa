@@ -21,7 +21,7 @@ public class BreakTests
     public async Task Test1()
     {
         await _services.PopulateRegistriesAsync();
-        await _workflowRunner.RunAsync<BreakForEachWorkflow>();
+        await _workflowRunner.RunAsync(new BreakForEachWorkflow());
         var lines = _capturingTextWriter.Lines.ToList();
         Assert.Equal(new[] { "Start", "C#", "End" }, lines);
     }
