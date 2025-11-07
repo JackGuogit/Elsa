@@ -5,6 +5,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Elsa.Workflows.Activities.Flowchart.Attributes;
 using Elsa.Workflows;
+using Elsa.Workflows.Activities.Flowchart.Extensions;
+using Elsa.Workflows.Activities.Flowchart.Models;
 
 namespace Elsa.Workflows.IntegrationTests.Scenarios;
 
@@ -25,7 +27,7 @@ public class FlowActivity : Activity
         textWriter.WriteLine(_name);
         // CodeActivity has AutoCompleteBehavior, which will complete the activity automatically as
         // long as no bookmarks are created.
-
+        this.SetMergeMode(MergeMode.Converge);
         return context.CompleteActivityAsync();
     }
 }

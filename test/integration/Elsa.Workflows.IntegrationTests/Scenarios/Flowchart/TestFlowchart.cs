@@ -45,13 +45,14 @@ public class TestFlowchart
         flowchart.Activities.Add(endNode);
 
         flowchart.Connections.Add(new Connection(startNode, flowActivity1));
+        flowchart.Connections.Add(new Connection(flowActivity1, flowActivity3));
         flowchart.Connections.Add(new Connection(flowActivity1, flowActivity2));
-        flowchart.Connections.Add(new Connection(flowActivity2, flowActivity3));
-        flowchart.Connections.Add(new Connection(flowActivity3, flowActivity4));
+        flowchart.Connections.Add(new Connection(flowActivity3, flowActivity2));
+        flowchart.Connections.Add(new Connection(flowActivity2, flowActivity4));
         flowchart.Connections.Add(new Connection(flowActivity4, endNode));
         await _services.PopulateRegistriesAsync();
         await _workflowRunner.RunAsync(flowchart);
         var lines = _capturingTextWriter.Lines.ToList();
-        Assert.Equal(new[] { "Start", "flowActivity1", "flowActivity2", "flowActivity3", "flowActivity4", "endnode" }, lines);
+        Assert.Equal(new[] { "Start", "flowActivity1", "flowActivity3", "flowActivity2", "flowActivity4", "endnode" }, lines);
     }
 }
