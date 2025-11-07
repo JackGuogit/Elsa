@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Elsa.Extensions;
 using Elsa.Workflows;
+using Elsa.Workflows.Activities.Flowchart.Extensions;
+using Elsa.Workflows.Activities.Flowchart.Models;
 using Elsa.Workflows.Attributes;
 using Elsa.Workflows.Models;
 
@@ -8,9 +10,15 @@ namespace Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Activi
 
 public class CustomActivity : CodeActivity
 {
-    [Input] public Input<string> Content { get; set; } = default!;
+    [Port("Content")]
+    [Input]
+    public Input<string> Content { get; set; } = default!;
+
     [Input] public Input<string> PreviousOutput { get; set; } = default!;
-    [Output] public Output<string> OutputContent { get; set; } = default!;
+
+    [Port("OutputContent")]
+    [Output]
+    public Output<string> OutputContent { get; set; } = default!;
 
     public CustomActivity(string text)
     {
@@ -36,6 +44,7 @@ public class CustomActivity : CodeActivity
         var provider = context.GetService<IStandardOutStreamProvider>() ?? new StandardOutStreamProvider(System.Console.Out);
         var textWriter = provider.GetTextWriter();
         textWriter.WriteLine(outputText);
+        this.SetMergeMode(MergeMode.Converge);
         OutputContent.Set(context, outputText);
     }
 }
