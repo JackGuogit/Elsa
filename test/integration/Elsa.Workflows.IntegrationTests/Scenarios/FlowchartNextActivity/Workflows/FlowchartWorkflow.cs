@@ -7,33 +7,20 @@ namespace Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Workfl
 
 public class FlowchartWorkflow : WorkflowBase
 {
+    private readonly Action<IWorkflowBuilder> _buildWorkflow;
 
-    private Flowchart _flowchart;
-    public Flowchart Flowchart
+    public FlowchartWorkflow(Action<IWorkflowBuilder> buildWorkflow)
     {
-        get => _flowchart;
-        set => _flowchart = value;
+        _buildWorkflow = buildWorkflow;
     }
+
     protected override void Build(IWorkflowBuilder builder)
     {
-        var customActivity = new CustomActivity();
-        var writeLine1 = new WriteLine("Line 1");
-        var writeLine2 = new WriteLine("Line 2");
-        
-        builder.Root = new Flowchart
+        _buildWorkflow(builder);
+
+        if (string.IsNullOrEmpty(builder.Id))
         {
-            Activities =
-            {
-                customActivity,
-                writeLine1,
-                writeLine2
-            },
-            Connections =
-            {
-                new Connection(new Endpoint(customActivity, "Done"), new Endpoint(writeLine1)),
-                new Connection(new Endpoint(customActivity, "Fake"), new Endpoint(writeLine2)),
-            }
-        };
-        //builder.Root = Flowchart;
+            builder.Id = Guid.NewGuid().ToString();
+        }
     }
 }

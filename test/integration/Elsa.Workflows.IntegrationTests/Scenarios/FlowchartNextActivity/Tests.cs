@@ -6,6 +6,7 @@ using Elsa.Workflows.Activities.Flowchart.Models;
 using Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Activities;
 using Elsa.Workflows.IntegrationTests.Scenarios.FlowchartNextActivity.Workflows;
 using Elsa.Workflows.Memory;
+using Elsa.Workflows.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit.Abstractions;
 
@@ -32,50 +33,69 @@ public class FlowchartNextActivityTests
     {
         await _services.PopulateRegistriesAsync();
         //await _workflowRunner.RunAsync<FlowchartWorkflow>();
-        await _workflowRunner.RunAsync(new FlowchartWorkflow());
+        await _workflowRunner.RunAsync(new FlowchartWorkflow(build => { }));
         var lines = _capturingTextWriter.Lines.ToList();
         Assert.Equal(new[] { "Line 1" }, lines);
     }
 
-
-    [Fact]
+    [Fact(DisplayName = "Flowchart with backward connections and a dangling activity")]
     public async Task Test2()
-   {
-        await _services.PopulateRegistriesAsync();
-        //await _workflowRunner.RunAsync<FlowchartWorkflow>();
+    {
+        var start = new Start();
+        var writeLine0 = new CustomActivity("Line 0") { Id = "writeLine0" };
+        var writeLine1 = new CustomActivity("Line 1") { Id = "writeLine1" };
+        var writeLine2 = new CustomActivity("Line 2") { Id = "writeLine2" };
+        var writeLine3 = new CustomActivity("Line 3") { Id = "writeLine3" };
+        var end = new End();
 
-        var customActivity = new CustomActivity();
-        var writeLine1 = new WriteLine("Line 1");
-        var writeLine2 = new WriteLine("Line 2");
-        var start = new WriteLine("Start");
-        var fce = new WriteLine("This is a flowchart example.");
-        var end = new WriteLine("End");
+        var flowchart = new Flowchart();
+        flowchart.Activities.Add(start);
+        flowchart.Activities.Add(writeLine0);
+        flowchart.Activities.Add(writeLine1);
+        flowchart.Activities.Add(writeLine2);
+        flowchart.Activities.Add(writeLine3);
+        flowchart.Activities.Add(end);
 
-        var activities = new List<IActivity>
-            {
-                start,
-                customActivity,
-                writeLine1,
-                fce,
-                writeLine2,
-                customActivity,
-                end
-            };
+        // Main flow: start -> writeLine0 -> writeLine1 -> end
+        flowchart.Connections.Add(new Connection(start, writeLine0));
+        flowchart.Connections.Add(new Connection(writeLine0, writeLine1));
+        flowchart.Connections.Add(new Connection(writeLine1, end));
 
+        // Backward connection: writeLine1 -> writeLine2 (backward)
+        flowchart.Connections.Add(new Connection(writeLine1, writeLine2));
 
-        var flowchartWorkflow = new FlowchartWorkflow();
+        // Forward connection from writeLine2: writeLine2 -> writeLine3
+        flowchart.Connections.Add(new Connection(writeLine2, writeLine3));
 
-        flowchartWorkflow.Flowchart = new Flowchart()
+        // Dangling activity: writeLine3 has no outgoing connections (dangling)
+        // Note: writeLine3 is left dangling to test the scenario
+
+        // Bind outputs to inputs for data flow
+        writeLine1.PreviousOutput = new Input<string>(new Expression("JavaScript", "getOutputFrom('writeLine0', 'OutputContent')"));
+        writeLine2.PreviousOutput = new Input<string>(new Expression("JavaScript", "getOutputFrom('writeLine1', 'OutputContent')"));
+        writeLine3.PreviousOutput = new Input<string>(new Expression("JavaScript", "getOutputFrom('writeLine2', 'OutputContent')"));
+
+        var flowchartWorkflow = new TestWorkflow(_buildWorkflow =>
         {
-            Activities=activities,
-        };
+            _buildWorkflow.Root = flowchart;
+        });
 
-
+        await _services.PopulateRegistriesAsync();
         await _workflowRunner.RunAsync(flowchartWorkflow);
-        var lines = _capturingTextWriter.Lines.ToList();
-        Assert.Equal(new[] { "Start" }, lines);
-    }
 
+        var lines = _capturingTextWriter.Lines.ToList();
+
+        // Expected execution with data flow: Line 0 -> Line 0 -> Line 1 -> Line 0 -> Line 1 -> Line
+        // 2 -> Line 0 -> Line 1 -> Line 2 -> Line 3 The backward connection from writeLine1 to
+        // writeLine2 creates a loop but since writeLine3 is dangling, the workflow should complete
+        // after Line 3 Each activity now receives the accumulated output from previous activities
+        Assert.Equal(new[] {
+            "Line 0",
+            "Line 0 -> Line 1",
+            "Line 0 -> Line 1 -> Line 2",
+            "Line 0 -> Line 1 -> Line 2 -> Line 3"
+        }, lines);
+    }
 
     [Fact(DisplayName = "Flowchart with backward connections and a dangling activity")]
     public async Task BackwardConnectionTest()
@@ -91,7 +111,7 @@ public class FlowchartNextActivityTests
                 Cases = {
                     new FlowSwitchCase("LessThanThree", new Expression("JavaScript", "getVariable('LoopCount') < 3")),
                     new FlowSwitchCase("LessThanOne", new Expression("JavaScript", "getVariable('LoopCount') < 1")),
-                }, 
+                },
                 Mode = new(SwitchMode.MatchAny)
             };
             var a = new WriteLine("A");
@@ -107,14 +127,13 @@ public class FlowchartNextActivityTests
                 Cases = {
                     new FlowSwitchCase("EqualOne", new Expression("JavaScript", "getVariable('LoopCount') == 1")),
                     new FlowSwitchCase("LessThanFour", new Expression("JavaScript", "getVariable('LoopCount') < 4")),
-                }, 
+                },
                 Mode = new(SwitchMode.MatchFirst)
             };
             var d = new WriteLine("D");
             var e = new WriteLine("E");
             var f = new WriteLine("F");
             var end = new End();
-
 
             workflowBuilder.Root = new Flowchart
             {
@@ -169,9 +188,9 @@ public class FlowchartNextActivityTests
     [Fact(DisplayName = "Flowchart with an invalid backward connection")]
     public async Task InvalidBackwardConnectionTest()
     {
-        if(Flowchart.UseTokenFlow)
+        if (Flowchart.UseTokenFlow)
             return;
-        
+
         var workflow = new TestWorkflow(workflowBuilder =>
         {
             var start = new Start() { Id = "Start" };
@@ -246,7 +265,6 @@ public class FlowchartNextActivityTests
             };
             var end = new End();
 
-
             workflowBuilder.Root = new Flowchart
             {
                 Variables =
@@ -286,8 +304,7 @@ public class FlowchartNextActivityTests
         var result = await _workflowRunner.RunAsync(workflow);
         var lines = _capturingTextWriter.Lines.ToList();
         Assert.Equal(WorkflowSubStatus.Finished, result.WorkflowState.SubStatus);
-        Assert.Equal(new[] { "A", "B", "C", "D", "A", "B", "C", "D", "A", "B", "C", "D"}, lines);
-    
+        Assert.Equal(new[] { "A", "B", "C", "D", "A", "B", "C", "D", "A", "B", "C", "D" }, lines);
     }
 
     [Theory(DisplayName = "Flowchart with a Join activity executed multiple times, bug 6479")]
@@ -319,7 +336,6 @@ public class FlowchartNextActivityTests
             };
             var b = new WriteLine("B");
             var end = new End();
-
 
             workflowBuilder.Root = new Flowchart
             {
