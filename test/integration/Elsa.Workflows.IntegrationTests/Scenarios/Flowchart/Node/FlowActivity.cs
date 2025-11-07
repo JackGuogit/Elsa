@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Elsa.Workflows.Activities.Flowchart.Attributes;
+using Elsa.Workflows;
 
 namespace Elsa.Workflows.IntegrationTests.Scenarios;
 
@@ -22,6 +23,9 @@ public class FlowActivity : Activity
         var provider = context.GetService<IStandardOutStreamProvider>() ?? new StandardOutStreamProvider(System.Console.Out);
         var textWriter = provider.GetTextWriter();
         textWriter.WriteLine(_name);
-        return base.ExecuteAsync(context);
+        // CodeActivity has AutoCompleteBehavior, which will complete the activity automatically as
+        // long as no bookmarks are created.
+
+        return context.CompleteActivityAsync();
     }
 }

@@ -18,7 +18,10 @@ public class TestFlowchart
 
     public TestFlowchart(Xunit.Abstractions.ITestOutputHelper testOutputHelper)
     {
-        _services = new TestApplicationBuilder(testOutputHelper).WithCapturingTextWriter(_capturingTextWriter).Build();
+        _services = new TestApplicationBuilder(testOutputHelper)
+            .WithCapturingTextWriter(_capturingTextWriter)
+            .AddActivitiesFrom<TestFlowchart>()
+            .Build();
         _workflowRunner = _services.GetRequiredService<IWorkflowRunner>();
     }
 
@@ -49,6 +52,6 @@ public class TestFlowchart
         await _services.PopulateRegistriesAsync();
         await _workflowRunner.RunAsync(flowchart);
         var lines = _capturingTextWriter.Lines.ToList();
-        Assert.Equal(new[] { "Start", "Step 1", "Step 2", "End" }, lines);
+        Assert.Equal(new[] { "Start", "flowActivity1", "flowActivity2", "flowActivity3", "flowActivity4", "endnode" }, lines);
     }
 }
